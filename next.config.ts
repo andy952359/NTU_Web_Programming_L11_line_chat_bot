@@ -1,7 +1,9 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Bottender does dynamic requires (channel adapters, session stores) that
+  // Next's bundler cannot statically analyze. Keep it as an external Node module.
+  serverExternalPackages: ['bottender'],
 };
 
 export default nextConfig;

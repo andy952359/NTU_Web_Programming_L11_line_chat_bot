@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LINE Course Bot
 
-## Getting Started
+NTU Web Programming course consultation LINE bot.
 
-First, run the development server:
+Stack: **Next.js 16 (App Router, TypeScript) + Bottender + Vercel**, package manager **yarn**.
 
-```bash
-npm run dev
-# or
+---
+
+## Phase 1 status: webhook skeleton
+
+- `GET /api/webhook` → health check, returns `{ status: 'ok' }`.
+- `POST /api/webhook` → handed off to Bottender's LINE connector.
+  Any text / follow / postback event currently replies with `Hello, webhook works!`.
+
+## Setup
+
+```powershell
+# 1. install dependencies (skip ngrok postinstall, not needed for Vercel)
+yarn install --ignore-scripts
+
+# 2. configure secrets
+Copy-Item .env.example .env.local
+# then fill in LINE_ACCESS_TOKEN and LINE_CHANNEL_SECRET
+#   from https://developers.line.biz/console/
+
+# 3. run locally
 yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# health check:
+#   Invoke-RestMethod http://localhost:3000/api/webhook
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Deploy to Vercel
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Push this repo to GitHub.
+2. Import the repo on https://vercel.com (framework auto-detected as Next.js).
+3. In **Project Settings → Environment Variables**, add:
+   - `LINE_ACCESS_TOKEN`
+   - `LINE_CHANNEL_SECRET`
+4. Deploy. Your webhook URL will be `https://<project>.vercel.app/api/webhook`.
+5. In LINE Developer Console:
+   - Set **Webhook URL** to the URL above.
+   - Click **Verify** → expect `Success`.
+   - Enable **Use webhook**, disable **Auto-reply messages** and **Greeting messages**.
+6. Add the bot as a friend, send any message → should reply `Hello, webhook works!`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project structure
 
-## Learn More
+```
+src/
+  app/
+    api/webhook/route.ts   # Next.js route handler -> Bottender
+    layout.tsx
+    page.tsx
+  bot/
+    index.ts               # Bottender LineBot + event handler (Phase 1)
+bottender.config.js        # Bottender config (LINE channel, memory session)
+next.config.ts             # serverExternalPackages: ['bottender']
+.env.example
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Phase 2 (planned)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Replace the fixed reply with a course-consultation script using LINE templates
+(text, button template, carousel, quick reply) based on the course Notion page.
+No AI APIs in Phase 2.

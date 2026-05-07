@@ -1,0 +1,46 @@
+請利用 Next.js + Vercel 幫我建立一個 Line Chatbot：
+
+- 這個 Line bot 會是我的一個課程諮詢助教，bot 的腳本請參考我的課程說明 (https://ric2k1.notion.site/00-Course-Introduction-23b0e6ef618280bb9e9fc19853fc67ab )
+- 先不用串 AI APIs，bot 的回應腳本請使用 text, button, carousel, quick reply 等 line bot templates 就好
+- 使用 Bottender 作為 chatbot 框架
+- 使用 yarn 來做專案管理，不要使用 npm
+- 一開始請先設計簡單測試line webhook，我已經設定好line webhook url
+
+##################################################
+Phase 1 — 專案骨架 + Webhook 連通測試（本次優先）
+Steps
+
+yarn create next-app（TS + App Router）；確認只有 yarn.lock，無 package-lock.json。
+yarn add bottender。
+建 bottender.config.js（LINE channel，讀 env，session = memory）。depends on 2
+建 src/bot/index.ts：new LineBot(...).onEvent(ctx => ctx.sendText('Hello, webhook works!'))。
+建 app/api/webhook/route.ts：POST 用 request.text() 取 raw body 後交給 bot.createRequestHandler()；同檔加 GET 回 {status:'ok'} 健康檢查。depends on 4
+建 .env.example、.env.local（placeholder），確認 .gitignore 已含 .env*.local。
+next.config.mjs 加 serverExternalPackages: ['bottender']，避免 Bottender 動態 require 被 Next 打包出錯。
+README 加「測試 webhook」說明。
+Relevant files
+
+package.json（scripts、packageManager: "yarn@1.x"）
+bottender.config.js（channels.line：accessToken、channelSecret）
+src/bot/index.ts（單一 handler，固定字串）
+app/api/webhook/route.ts（重點：raw body + x-line-signature header 一起傳給 Bottender 才能通過驗簽）
+.env.example、next.config.mjs
+Verification
+
+yarn dev 後 curl http://localhost:3000/api/webhook → {"status":"ok"}。
+部署到 Vercel，LINE Console webhook 點 Verify → 200。
+加好友傳訊息 → 收到 Hello, webhook works!。
+Vercel Function logs 看到 200，無 signature 錯誤。
+Phase 2 — 課程諮詢腳本（Phase 1 通過後）
+主選單以 quick reply / button template 呈現，涵蓋 Notion 章節：Class Info、About Ric、Why this course、課程要求、Objectives、Content + Schedule（carousel 一張卡一週）、Homework、Final Project、Grading、修課建議。
+
+src/bot/mainMenu.ts + src/bot/handlers/*.ts（每主題一檔）
+src/bot/data/courseInfo.ts 集中存內容字串
+關鍵字 menu / 主選單 回主選單；fallback 顯示提示 + 主選單
+Decisions
+TS / App Router / memory session / 固定字串先行 / env placeholder / yarn / 不做 AI、DB、LIFF、rich menu / 用 createRequestHandler() 包進 route handler（不起 custom server，Vercel 不支援）。
+
+Further Considerations
+Session vs postback — serverless cold start 會清空 memory session。建議 Phase 2 用 LINE postback data 帶狀態，避免依賴 server session（推薦）；替代方案：升級 Upstash Redis。
+驗簽 — Bottender LINE connector 會用 LINE_CHANNEL_SECRET 驗 x-line-signature，raw body 一定要原樣傳入，否則 401。
+冷啟動 — Vercel function region 建議設東京 (hnd1)，並在 route handler 宣告 export const runtime = 'nodejs'，避免 reply token 過期。
