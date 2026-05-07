@@ -47,9 +47,8 @@ export async function sendMainMenu(context: LineContext): Promise<void> {
     };
   });
 
-  await (context as any).sendImagemap({
+  await (context as any).sendImagemap('課程諮詢選單 — 點選您想了解的主題', {
     baseUrl,
-    altText: '課程諮詢選單 — 點選您想了解的主題',
     baseSize: { width: W, height: H },
     actions,
   });
